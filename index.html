@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ย่อลิงก์</title>
+<!-- URL Shortener v2 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
@@ -185,7 +186,7 @@
 </main>
 
 <script>
-  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyq7Gt2P-28i7ogHC7VtuFeirh5rRvhXx5drIGbQxWJE1-hLfIxt3EvtobPNH2VkxHA6Q/exec';
+  const SCRIPT_URL = 'ใส่_WEB_APP_URL_ของคุณที่นี่';
 
   const $ = (id) => document.getElementById(id);
   const baseUrl = window.location.origin + window.location.pathname;
@@ -194,6 +195,20 @@
 
   function isConfigured() {
     return /^https:\/\/script\.google(usercontent)?\.com\//.test(SCRIPT_URL);
+  }
+
+  /* ---------- JSONP (สำรอง เมื่อ fetch ถูกบล็อก) ---------- */
+  function jsonp(url) {
+    return new Promise((resolve, reject) => {
+      const cb = 'cb_' + Math.random().toString(36).slice(2);
+      const s = document.createElement('script');
+      const done = () => { delete window[cb]; s.remove(); clearTimeout(t); };
+      const t = setTimeout(() => { done(); reject(new Error('jsonp timeout')); }, 12000);
+      window[cb] = (d) => { done(); resolve(d); };
+      s.onerror = () => { done(); reject(new Error('jsonp load error')); };
+      s.src = url + '&callback=' + cb;
+      document.head.appendChild(s);
+    });
   }
 
   /* ---------- โหมด Redirect ---------- */
@@ -215,16 +230,21 @@
       fail('ยังไม่ได้ตั้งค่าระบบ', 'กรุณาใส่ Web App URL ในตัวแปร SCRIPT_URL');
       return;
     }
+    let data = null, detail = '';
     try {
       const res = await fetch(SCRIPT_URL + '?c=' + encodeURIComponent(code));
-      const data = await res.json();
-      if (data.status === 'success' && data.url) {
-        window.location.replace(data.url);
-      } else {
-        fail('ไม่พบลิงก์นี้', 'ลิงก์ย่ออาจพิมพ์ผิดหรือถูกลบไปแล้ว');
-      }
+      data = await res.json();
     } catch (err) {
-      fail('เชื่อมต่อไม่ได้', 'ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');
+      detail = String(err);
+      try { data = await jsonp(SCRIPT_URL + '?c=' + encodeURIComponent(code)); }
+      catch (err2) { detail += ' / ' + String(err2); }
+    }
+    if (!data) {
+      fail('เชื่อมต่อไม่ได้', 'ตรวจสอบ SCRIPT_URL และการ Deploy แล้วลองใหม่ (' + detail + ')');
+    } else if (data.status === 'success' && data.url) {
+      window.location.replace(data.url);
+    } else {
+      fail('ไม่พบลิงก์นี้', data.message || 'ลิงก์ย่ออาจพิมพ์ผิดหรือถูกลบไปแล้ว');
     }
   }
 
