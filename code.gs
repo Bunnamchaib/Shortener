@@ -1,5 +1,5 @@
 /**
- * URL Shortener backend (Google Apps Script + Google Sheets)
+ * URL Shortener backend v2 (Google Apps Script + Google Sheets) - รองรับ JSONP
  * วิธีใช้: ผูกสคริปต์นี้กับ Google Sheets (Extensions > Apps Script)
  */
 
@@ -56,28 +56,41 @@ function setupDatabase() {
 
 /* ---------- ค้นหาลิงก์ + นับคลิก ---------- */
 function doGet(e) {
+  var cb = e && e.parameter && e.parameter.callback ? String(e.parameter.callback) : '';
+  if (!/^[A-Za-z_$][A-Za-z0-9_$.]*$/.test(cb)) cb = '';
+  var result = lookup_(e);
+  var text = JSON.stringify(result);
+  if (cb) {
+    return ContentService.createTextOutput(cb + '(' + text + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(text)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function lookup_(e) {
   try {
     var code = e && e.parameter && e.parameter.c ? String(e.parameter.c).trim() : '';
-    if (!code) return json_({ status: 'error', message: 'ไม่ได้ระบุรหัสย่อ' });
+    if (!code) return ({ status: 'error', message: 'ไม่ได้ระบุรหัสย่อ' });
 
     var sheet = getSheet_();
-    if (!sheet) return json_({ status: 'error', message: 'ยังไม่มีฐานข้อมูล' });
+    if (!sheet) return ({ status: 'error', message: 'ยังไม่มีฐานข้อมูล' });
 
     var lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
       var row = findRow_(sheet, code);
-      if (row === -1) return json_({ status: 'error', message: 'ไม่พบลิงก์นี้' });
+      if (row === -1) return ({ status: 'error', message: 'ไม่พบลิงก์นี้' });
 
       var longUrl = String(sheet.getRange(row, 2).getValue());
       var clicks = Number(sheet.getRange(row, 4).getValue()) || 0;
       sheet.getRange(row, 4).setValue(clicks + 1);
-      return json_({ status: 'success', url: longUrl });
+      return ({ status: 'success', url: longUrl });
     } finally {
       lock.releaseLock();
     }
   } catch (err) {
-    return json_({ status: 'error', message: String(err) });
+    return ({ status: 'error', message: String(err) });
   }
 }
 
