@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ย่อลิงก์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef1f8;
+    --ink: #0f1b3d;
+    --muted: #5b678a;
+    --line: #c9d1ea;
+    --surface: #ffffff;
+    --accent: #2b4eff;
+    --accent-dark: #1a36d1;
+    --ok: #0b7a4b;
+    --err: #c62840;
+    --err-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: 'IBM Plex Sans Thai', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    display: flex;
+    justify-content: center;
+    padding: 48px 20px;
+  }
+  main { width: 100%; max-width: 560px; }
+  h1 {
+    font-size: clamp(2.4rem, 9vw, 3.6rem);
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+  }
+  .lead { color: var(--muted); margin: 0 0 32px; max-width: 42ch; }
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  label { display: block; font-weight: 500; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: .9rem; }
+  input[type=text], input[type=url] {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    padding: 12px 14px;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    margin-bottom: 18px;
+    transition: border-color .15s;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  button:focus-visible, input:focus-visible { outline: 3px solid rgba(43,78,255,.35); outline-offset: 2px; }
+  .alias-row { display: flex; align-items: stretch; margin-bottom: 18px; }
+  .alias-row span {
+    display: flex; align-items: center;
+    padding: 0 12px;
+    background: #f3f5fc;
+    border: 2px solid var(--line);
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+    color: var(--muted);
+    font-size: .9rem;
+    white-space: nowrap;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .alias-row input { margin: 0; border-radius: 0 10px 10px 0; min-width: 0; }
+  .btn {
+    font: inherit; font-weight: 700;
+    border: 0; cursor: pointer;
+    border-radius: 10px;
+    padding: 13px 20px;
+    background: var(--accent);
+    color: #fff;
+    width: 100%;
+    transition: background .15s, transform .05s;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .btn:active { transform: translateY(1px); }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+  .btn.ghost {
+    background: var(--surface);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    width: auto;
+    padding: 10px 18px;
+  }
+  .btn.ghost:hover { background: #f3f5fc; }
+  .error {
+    background: var(--err-bg);
+    color: var(--err);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-top: 14px;
+    font-size: .95rem;
+  }
+  .result { margin-top: 28px; padding-top: 22px; border-top: 2px dashed var(--line); }
+  .result .done { color: var(--ok); font-weight: 700; margin: 0 0 6px; }
+  .short-code {
+    font-size: clamp(2rem, 8vw, 2.8rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+    word-break: break-all;
+  }
+  .short-url {
+    display: block;
+    color: var(--accent);
+    word-break: break-all;
+    margin-bottom: 16px;
+  }
+  .hidden { display: none !important; }
+
+  /* Redirect mode */
+  #redirectView { text-align: center; padding: 80px 0; }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 5px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #redirectView h2 { margin: 0 0 6px; font-size: 1.4rem; }
+  #redirectView p { color: var(--muted); margin: 0 0 20px; }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+  @media (max-width: 420px) {
+    body { padding: 32px 16px; }
+    .card { padding: 18px; box-shadow: 4px 4px 0 var(--ink); }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- โหมด Redirect -->
+  <section id="redirectView" class="hidden" aria-live="polite">
+    <div id="spinner" class="spinner" role="status"></div>
+    <h2 id="redirectTitle">กำลังพาไปยังปลายทาง</h2>
+    <p id="redirectMsg">รอสักครู่…</p>
+    <a id="backLink" class="btn ghost hidden" href="#" style="text-decoration:none;display:inline-block;">สร้างลิงก์ย่อใหม่</a>
+  </section>
+
+  <!-- โหมดสร้างลิงก์ -->
+  <section id="createView">
+    <h1>ย่อลิงก์<br>ให้สั้นลง</h1>
+    <p class="lead">วาง URL ยาวๆ แล้วรับลิงก์สั้นที่ส่งต่อได้ทันที</p>
+
+    <div class="card">
+      <label for="longUrl">URL ต้นฉบับ</label>
+      <input type="url" id="longUrl" placeholder="https://example.com/ลิงก์ยาวมาก" autocomplete="off" inputmode="url">
+
+      <label for="alias">ชื่อย่อที่ตั้งเอง <span class="hint">(ไม่บังคับ)</span></label>
+      <div class="alias-row">
+        <span id="prefix"></span>
+        <input type="text" id="alias" placeholder="my-link" autocomplete="off" maxlength="30">
+      </div>
+
+      <button class="btn" id="submitBtn" type="button">ย่อลิงก์</button>
+      <div id="error" class="error hidden" role="alert"></div>
+
+      <div id="result" class="result hidden">
+        <p class="done">สร้างลิงก์ย่อแล้ว</p>
+        <p class="short-code" id="shortCode"></p>
+        <a id="shortUrl" class="short-url" href="#" target="_blank" rel="noopener"></a>
+        <button class="btn ghost" id="copyBtn" type="button">คัดลอกลิงก์</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const SCRIPT_URL = 'ใส่_WEB_APP_URL_ของคุณที่นี่';
+
+  const $ = (id) => document.getElementById(id);
+  const baseUrl = window.location.origin + window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  const codeParam = params.get('c');
+
+  function isConfigured() {
+    return /^https:\/\/script\.google(usercontent)?\.com\//.test(SCRIPT_URL);
+  }
+
+  /* ---------- โหมด Redirect ---------- */
+  async function runRedirect(code) {
+    $('createView').classList.add('hidden');
+    $('redirectView').classList.remove('hidden');
+    $('backLink').href = baseUrl;
+    document.title = 'กำลังเปลี่ยนเส้นทาง…';
+
+    const fail = (title, msg) => {
+      $('spinner').classList.add('hidden');
+      $('redirectTitle').textContent = title;
+      $('redirectMsg').textContent = msg;
+      $('backLink').classList.remove('hidden');
+      document.title = title;
+    };
+
+    if (!isConfigured()) {
+      fail('ยังไม่ได้ตั้งค่าระบบ', 'กรุณาใส่ Web App URL ในตัวแปร SCRIPT_URL');
+      return;
+    }
+    try {
+      const res = await fetch(SCRIPT_URL + '?c=' + encodeURIComponent(code));
+      const data = await res.json();
+      if (data.status === 'success' && data.url) {
+        window.location.replace(data.url);
+      } else {
+        fail('ไม่พบลิงก์นี้', 'ลิงก์ย่ออาจพิมพ์ผิดหรือถูกลบไปแล้ว');
+      }
+    } catch (err) {
+      fail('เชื่อมต่อไม่ได้', 'ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');
+    }
+  }
+
+  /* ---------- โหมดสร้างลิงก์ ---------- */
+  function showError(msg) {
+    const el = $('error');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  async function createLink() {
+    $('error').classList.add('hidden');
+    $('result').classList.add('hidden');
+
+    const url = $('longUrl').value.trim();
+    const alias = $('alias').value.trim();
+
+    if (!url) { showError('กรุณาใส่ URL ที่ต้องการย่อ'); $('longUrl').focus(); return; }
+    if (alias && !/^[A-Za-z0-9_-]{1,30}$/.test(alias)) {
+      showError('ชื่อย่อใช้ได้เฉพาะ a-z, 0-9, - และ _ เท่านั้น');
+      return;
+    }
+    if (!isConfigured()) {
+      showError('ยังไม่ได้ตั้งค่า SCRIPT_URL ในไฟล์ index.html');
+      return;
+    }
+
+    const btn = $('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'กำลังย่อลิงก์…';
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ url, alias })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        const full = baseUrl + '?c=' + data.code;
+        $('shortCode').textContent = data.code;
+        $('shortUrl').textContent = full;
+        $('shortUrl').href = full;
+        $('copyBtn').textContent = 'คัดลอกลิงก์';
+        $('result').classList.remove('hidden');
+      } else {
+        showError(data.message || 'สร้างลิงก์ไม่สำเร็จ');
+      }
+    } catch (err) {
+      showError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'ย่อลิงก์';
+    }
+  }
+
+  async function copyLink() {
+    const text = $('shortUrl').textContent;
+    const btn = $('copyBtn');
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+    btn.textContent = 'คัดลอกแล้ว';
+    setTimeout(() => { btn.textContent = 'คัดลอกลิงก์'; }, 1800);
+  }
+
+  /* ---------- เริ่มทำงาน ---------- */
+  if (codeParam) {
+    runRedirect(codeParam.trim());
+  } else {
+    $('prefix').textContent = baseUrl + '?c=';
+    $('submitBtn').addEventListener('click', createLink);
+    $('copyBtn').addEventListener('click', copyLink);
+    ['longUrl', 'alias'].forEach((id) =>
+      $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') createLink(); })
+    );
+  }
+</script>
+</body>
+</html>
